@@ -152,16 +152,16 @@ namespace AppHost
                 case RunMode.Import:
                 {
                     var loaderDataImage = $"fss-data-{environment}";
-                    var loaderDataVolumeName = $"{ServiceNames.FileShareEmulator}-data";
+                    var loaderDataVolumeName = $"{ServiceNames.FileShareEmulator}-data-{environment}";
 
                     var imageMetadata = await GetDockerImageMetadataAsync(loaderDataImage);
 
                     // The data loader (for file share emulator) needs a set of seed files available at runtime.
                     // Docker/Aspire cannot mount a Docker image filesystem directly as a volume, so we:
-                    // 1) create/mount a named volume (persistent across runs) and
+                    // 1) create/mount an environment-specific named volume (persistent across runs) and
                     // 2) run a one-shot init container from the data image which copies the seed files into that volume.
                     //
-                    // Reuse completed seeds, but retry interrupted copies or a volume missing the selected environment's bacpac.
+                    // Reuse completed seeds only within that environment's volume; the legacy shared volume is not reused.
                     var fileShareLoaderDataSeeder = builder.AddContainer($"{ServiceNames.FileShareLoader}-data-seeder", loaderDataImage)
                                                            .WithVolume(loaderDataVolumeName, "/seed")
                                                            .WithEnvironment("environment", environmentParameter)
