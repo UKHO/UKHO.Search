@@ -44,6 +44,12 @@ flowchart LR
 - the tool prints a simple completion/failure message to stdout/stderr
 - it is intended to be run explicitly from the Aspire dashboard
 
+Aspire prepares the mounted directory using the one-shot `tools-fileshare-loader-data-seeder` container, which copies `/data` from `fss-data-<environment>` into the persistent `tools-fileshare-emulator-data-<environment>` volume (for example, `tools-fileshare-emulator-data-vnext-e2e`). The environment-specific volume keeps each image snapshot separate. The legacy shared `tools-fileshare-emulator-data` volume is not mounted, avoiding reuse of stale or partially copied contents from earlier imports. The loader waits for the seeder to finish successfully, as well as for SQL and blob storage readiness. Waiting only for the seeder to start would allow the loader to read the volume while the BACPAC is still being copied.
+
+The seeder checks that the source image contains `/data/<environment>.bacpac` before proceeding. It reuses an environment-specific volume only when both `.seed.complete` and the selected environment's BACPAC exist. Otherwise it retries the copy, removing the old completion marker first and writing a new marker only after copying succeeds. A missing source BACPAC or failed copy causes a non-zero exit and blocks the loader rather than reporting a successful seed.
+
+If a missing-BACPAC error occurs, inspect the seeder's console output and exit code before rebuilding the loader image. The BACPAC belongs to the data image, not the loader's application image. Successful seeding does not refresh an already-completed seed when an image is rebuilt under the same tag; refreshing that snapshot remains a separate operation. Do not delete the persistent SQL or seed volumes merely to resolve a startup-order problem.
+
 ### What it is not
 
 It is not a general-purpose ingestion tool. It prepares the emulator's backing stores; it does not queue ingestion messages or run the search pipeline.

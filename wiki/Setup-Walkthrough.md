@@ -119,11 +119,15 @@ This is the practical loop to use after editing `rules/query/*.json` or when you
 
 The query verification path depends on the same local services-mode stack described in [Project setup](Project-Setup): `QueryServiceHost`, Elasticsearch, Kibana, Keycloak, and the configuration emulator that seeds the repository `rules` directory into configuration.
 
-### 2. Open `QueryServiceHost`
+### 2. Open `QueryServiceHost` and sign in
 
-Use the Aspire dashboard to open the query host endpoint.
+In the Aspire dashboard, open the HTTP or HTTPS endpoint listed for `QueryServiceHost`. Do not launch the host project by itself for this workflow: AppHost supplies the local Elasticsearch connection, Keycloak, and configuration services that the host needs.
 
-This matters because query-rule verification is not just an index-inspection task. You need to exercise the real host, the real planner, and the real Elasticsearch execution adapter together.
+The query workspace is an authenticated browser UI. On first visit, it redirects to the local `ukho-search` Keycloak realm; sign in with an account provisioned in that realm. The host uses the `search-workbench` browser client. The Keycloak admin username and password shown under **Parameters** in Aspire are for the Keycloak admin console, not automatically the credentials for a realm user. If you do not have a local realm user's password, open Keycloak's HTTP endpoint, sign in to the admin console, and create or reset a user in the `ukho-search` realm. If the sign-in page does not return to the query workspace, use the Keycloak checks in [Setup troubleshooting](Setup-Troubleshooting#workbench-login-fails-or-expected-roles-are-missing).
+
+Before searching, confirm that your documents were indexed into the index configured for the local query profile. The checked-in local configuration currently names this index `ukho-search` (`configuration/configuration.json`, `local.query.indexname`). In Kibana, verify that this index exists and contains documents. If your indexing run used a different index, align the local query configuration with that index before testing.
+
+This matters because query verification exercises the real host, planner, and Elasticsearch execution adapter together; a healthy UI with an empty or differently named index can still return no results.
 
 ### 3. Watch the query-side logs while you search
 
@@ -133,9 +137,11 @@ The current runtime logs useful boundaries during planning and execution, includ
 
 ### 4. Run `latest SOLAS`
 
-This is the simplest high-value verification query because it exercises concept expansion and recency intent at the same time.
+Enter `latest SOLAS` in the query bar and submit it. This is the simplest high-value verification query because it exercises concept expansion and recency intent at the same time. It verifies the rule-backed planning path; it does not guarantee that your indexed dataset contains matching SOLAS documents.
 
-Healthy current behavior looks like this:
+For a direct check of your own indexed data, also search for a distinctive term or title that you confirmed is present in Kibana. The query workspace shows the results beside the generated plan and the Elasticsearch request JSON. A successful request with zero hits usually points to the chosen index, document fields, or query terms; use the diagnostics and index inspection before concluding that host startup failed.
+
+Healthy current behavior for `latest SOLAS` looks like this:
 
 - the query normalizes to `latest solas`
 - the rules engine matches the representative SOLAS concept and latest-sort rules

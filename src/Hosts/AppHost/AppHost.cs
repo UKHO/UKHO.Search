@@ -152,23 +152,23 @@ namespace AppHost
                 case RunMode.Import:
                 {
                     var loaderDataImage = $"fss-data-{environment}";
-                    var loaderDataVolumeName = $"{ServiceNames.FileShareEmulator}-data";
+                    var loaderDataVolumeName = $"{ServiceNames.FileShareEmulator}-data-{environment}";
 
                     var imageMetadata = await GetDockerImageMetadataAsync(loaderDataImage);
 
                     // The data loader (for file share emulator) needs a set of seed files available at runtime.
                     // Docker/Aspire cannot mount a Docker image filesystem directly as a volume, so we:
-                    // 1) create/mount a named volume (persistent across runs) and
+                    // 1) create/mount an environment-specific named volume (persistent across runs) and
                     // 2) run a one-shot init container from the data image which copies the seed files into that volume.
                     //
-                    // Subsequent runs are fast because the named volume is already populated and the init container becomes a no-op.
+                    // Reuse completed seeds only within that environment's volume; the legacy shared volume is not reused.
                     var fileShareLoaderDataSeeder = builder.AddContainer($"{ServiceNames.FileShareLoader}-data-seeder", loaderDataImage)
                                                            .WithVolume(loaderDataVolumeName, "/seed")
+                                                           .WithEnvironment("environment", environmentParameter)
                                                            .WithEntrypoint("/bin/sh")
                                                            .WithArgs("-c",
-                                                               // If the volume is empty, copy the data image's seeded content into it and then write a
-                                                               // sentinel file as the final step. 
-                                                               "if [ -z \"$(ls -A /seed 2>/dev/null)\" ]; then echo '[data-seeder] Seeding volume...'; rm -f /seed/.seed.complete; cp -a /data/. /seed/; echo 'ok' > /seed/.seed.complete; else echo '[data-seeder] Volume already seeded.'; fi");
+                                                               // Fail on missing source data or copy errors; publish the completion marker only after a successful copy.
+                                                               "set -eu; if [ ! -f \"/data/${environment}.bacpac\" ]; then echo \"[data-seeder] Missing source bacpac: /data/${environment}.bacpac\" >&2; exit 1; fi; if [ ! -f /seed/.seed.complete ] || [ ! -f \"/seed/${environment}.bacpac\" ]; then echo '[data-seeder] Seeding volume...'; rm -f /seed/.seed.complete; cp -a /data/. /seed/; echo 'ok' > /seed/.seed.complete; else echo '[data-seeder] Volume already seeded.'; fi");
 
                     builder.AddContainer(ServiceNames.FileShareLoader, loaderDataImage)
                            .WithDockerfile("../../../tools/FileShareImageLoader", "Dockerfile")
@@ -183,6 +183,8 @@ namespace AppHost
                            .WithReference(sqlServer)
                            .WaitFor(storageBlob)
                            .WaitFor(sqlServer)
+                           // The loader must not read the shared volume until the one-shot seeder succeeds.
+                           .WaitForCompletion(fileShareLoaderDataSeeder)
                            .WithVolume(loaderDataVolumeName, "/data")
                            .WithExplicitStart();
 

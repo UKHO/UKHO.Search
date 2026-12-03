@@ -15,6 +15,8 @@ Start with the symptom that most closely matches what you are seeing, then follo
 | The services stack is up but the emulator has little or no useful data | Import mode never seeded SQL/blob state, or it seeded the wrong `environment` | [Setup walkthrough](Setup-Walkthrough#workflow-1-bring-up-a-local-environment-from-the-shared-data-image) |
 | ACR pull or push fails | Azure sign-in, subscription selection, or PIM access is missing | [Appendix: command reference](Appendix-Command-Reference#acr-authentication-and-shared-image-pull) |
 | Kibana sign-in fails | The username or `elastic-password` value is wrong for the current Aspire run | [Project setup](Project-Setup#supporting-tools-and-post-start-checks) |
+| `QueryServiceHost` opens but returns no results | The local query index may be empty, named differently, or contain no documents matching the query | [Setup walkthrough](Setup-Walkthrough#2-open-queryservicehost-and-sign-in) |
+| QueryServiceHost redirects to Keycloak but does not return to the UI | The local realm, browser client, or registered callback configuration may be stale | [Project setup](Project-Setup#why-keycloak-and-workbench-auth-belong-in-setup) |
 | Rule changes are not reflected locally | The services-mode stack was not restarted after updating repository rules | [Project setup](Project-Setup#configuration-behavior-in-local-aspire) |
 | Workbench login or role-based behavior looks wrong | The local Keycloak realm, mapper, or persisted data volume does not match the expected bootstrap state | [Project setup](Project-Setup#why-keycloak-and-workbench-auth-belong-in-setup) |
 
