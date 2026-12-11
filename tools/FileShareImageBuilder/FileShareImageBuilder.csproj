@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Aspire.Microsoft.Data.SqlClient" Version="13.6.5" />
+    <PackageReference Include="Aspire.Microsoft.Data.SqlClient" Version="17.0.0" />
     <PackageReference Include="Aspire.Azure.Storage.Blobs" Version="13.6.5" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Microsoft.Identity.Client" Version="4.92.0" />
